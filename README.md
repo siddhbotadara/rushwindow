@@ -1,211 +1,317 @@
-# RushWindow — Bangkok CCTV Historical Traffic Pattern Analysis
+# RushWindow
 
-RushWindow turns the supplied Bangkok CCTV image folders into structured vehicle-count data, compares each camera with its own historical pattern, and visualizes recurring high-relative-load time windows.
+**Understanding when a ride is more demanding across Bangkok, using historical traffic-camera data.**
 
-> **Scope discipline:** the CCTV files are still images. The project measures visible vehicle counts and image-based relative-load indicators. It does not measure speed, travel time, delivery earnings, road capacity, or accident risk. It is not a live traffic application.
+RushWindow is a data science project that turns Bangkok CCTV snapshots into a camera-level view of road conditions for delivery and commuter riders. It combines vehicle detections with weather, air-quality, lighting and road-context data to calculate a **Rider Exposure Index (REI)** for each camera and 30-minute time window.
 
-## Assignment mapping
+The goal is not simply to count vehicles. A road can feel very different to someone riding a motorcycle than it does to someone driving a car. RushWindow looks at factors such as crowding, heavy-vehicle presence, motorcycle mix, low visibility, rain and air pollution, then brings those factors together in one score that can be explored by location and time.
 
-The 2190513 Data Science project brief requires four components: (1) Data Engineering including cleaning/preparation, (2) Data Science, (3) a visualization module, and (4) analytical insights. It separately requires at least three additional data sources through simple web scraping/APIs; web scraping does not count as the Data Engineering component.
+> **Project scope:** RushWindow analyses a fixed historical dataset. It is not a live traffic service, turn-by-turn navigation system or travel-time predictor.
 
-| Brief component | RushWindow implementation |
+
+## Project brief and requirements
+
+RushWindow was developed around an applied data science objective: transform raw Bangkok traffic-camera images into structured data, analyze meaningful spatial and temporal patterns, and communicate the findings through an analytical dashboard. The project addresses the practical work involved in turning unstructured image data into a dataset that can be explored and modeled.
+
+### Dataset context
+
+The source brief describes a Bangkok CCTV dataset collected from **100 camera locations**, with approximately **604–631 images per camera**. The images were captured in uncontrolled conditions and vary in camera angle, road layout, traffic density, background, lighting and image quality. Night-time scenes, glare, shadows, blur and reflections from wet roads can all affect what is visible in an image.
+
+These characteristics are important to the analysis: the pipeline includes metadata preparation and image-quality checks, and camera-relative measures are used where direct comparisons between different camera views would otherwise be misleading.
+
+### Required end-to-end components
+
+The project brief calls for an end-to-end data science workflow with four core components. RushWindow addresses them as follows:
+
+| Required component | How RushWindow addresses it |
 |---|---|
-| 1. Data Engineering | `00_preflight.py`, `01_build_file_index.py`, `02_prepare_metadata.py`, Parquet outputs, validation and data-quality report |
-| 2. Data Science | Pretrained YOLO vehicle detection, camera-relative load percentile, camera-day-hour aggregation, repeatability across observed dates, motorcycle composition, descriptive context comparisons |
-| 3. Visualization | `app.py` Streamlit dashboard, time charts, camera-hour table, camera map, downloads |
-| 4. Insights | `data/findings.csv`, repeatability labels, lower-relative-load candidates, context comparisons, dashboard interpretation |
-| Separate web-data requirement | Open-Meteo historical weather, OpenStreetMap Overpass roads, Nager.Date Thailand public holidays |
+| **1. Data engineering** | Builds an image index, cleans camera metadata, checks image quality, structures vehicle detections, joins contextual data and prepares the camera-level analytical dataset. Data cleansing and preparation are included. |
+| **2. Data science** | Uses exploratory analysis, temporal and spatial comparisons, camera profiling, clustering, forecasting evaluation and anomaly analysis to identify patterns in the prepared data. |
+| **3. Visualization** | Presents the prepared data and analytical results in an interactive Streamlit dashboard with charts, maps, comparisons and scenario exploration. |
+| **4. Analysis outcomes** | Communicates findings about where and when observed traffic and environmental exposure are higher or lower, together with the methods and limitations behind those findings. |
 
-## Folder structure
+The brief distinguishes data engineering from web scraping: collecting the required source data is a separate activity and does **not** count as the data-engineering component. The engineering work is the subsequent cleaning, structuring, integration and preparation of that data for analysis.
 
-```text
-rushwindow/
-├── app.py
-├── config.py
-├── README.md
-├── requirements.txt
-├── .gitignore
-├── raw/
-│   ├── cctv_info.csv              # put the supplied CSV here
-│   └── cctv_images/               # put the 100 numeric camera folders here
-├── data/                          # generated locally; ignored by Git
-├── reports/
-│   └── annotated_sample/          # small YOLO visual audit sample
-├── scripts/
-│   ├── 00_preflight.py
-│   ├── 01_build_file_index.py
-│   ├── 02_prepare_metadata.py
-│   ├── 03_detect_vehicles.py
-│   ├── 04_collect_external_data.py
-│   └── 05_analyze_patterns.py
-└── notebooks/
+### Supplementary data collection
+
+The project brief also requires additional data beyond the CCTV images. For straightforward scraping or API-based collection, it specifies at least **three additional data sources**. When collection from an interactive website requires browser automation tools such as Playwright, Selenium or Crawlee, one additional source is sufficient. This collection requirement is assessed separately from data engineering.
+
+RushWindow incorporates supplementary context from three external source groups:
+
+- **Open-Meteo APIs:** historical weather, air quality (including PM2.5), and sunrise/sunset information.
+- **OpenStreetMap through Overpass:** road classes and available road attributes.
+- **Thailand public-holiday data:** public holidays and other off-days used to label the calendar context.
+
+The dashboard and generated status files should be used to verify which external collections completed successfully for a particular run. These sources provide context for interpreting the CCTV observations; they do not turn the project into a live traffic feed.
+
+### Assessment and project deliverables
+
+The course brief divides the project assessment into **15% implementation** and **5% submission package**. Implementation is assessed on completeness and project quality, including effort, execution, technical quality and the usefulness of the results.
+
+The submission package described in the brief includes a presentation video of approximately **15 minutes**, source code and presentation slides in PDF format. The video is expected to explain the data and supplementary sources, show how the required components connect, present the analysis results and demonstrate interesting dashboard findings. Any use of generative AI should be disclosed by explaining where it was used and why.
+
+
+## What it does
+
+The Streamlit dashboard is organised around the questions a rider or analyst might ask:
+
+| Section | What you can explore |
+|---|---|
+| **Overview** | A summary of the cameras, detected vehicles, motorcycle share and average REI in the selected data. |
+| **Data quality and cleaning** | Timestamp coverage, image-quality flags, low-confidence frames, potentially frozen cameras and detector audit samples. |
+| **Exposure map** | Camera-level REI on a map, with adjustable weights and comparisons between higher- and lower-exposure cameras. |
+| **Time patterns** | How REI, crowding, motorcycle share and heavy-vehicle share change by hour, day type and camera. Includes camera-by-hour heatmaps and observed ride windows. |
+| **Weather and air** | Descriptive comparisons involving rainfall, temperature and PM2.5, including the available rain-effect analysis. |
+| **Road context** | How REI and vehicle composition vary across mapped OpenStreetMap road classes and available lane-count data. |
+| **Camera profiles** | Camera groups produced with KMeans clustering, visualised using PCA and compared by their daily patterns. |
+| **Forecast and model** | Held-out-day model evaluation against a typical-profile baseline, including error metrics and feature importance. |
+| **Anomalies** | Camera-time windows that are unusually busier or quieter than the same camera's normal pattern at that time of day. |
+| **Plan my ride** | A scenario comparison across selected camera checkpoints, day type, rainfall, PM2.5 and ride duration. It identifies lower- and higher-exposure departure windows in the historical model. |
+| **Insights and methods** | Headline findings, the REI definition, data sources and limitations. |
+
+### Plan my ride
+
+Plan my ride is intended as a way to compare *when* to pass a set of selected camera locations. Choose between one and five cameras, a weekday or weekend/holiday scenario, a rainfall level, a PM2.5 value and a ride duration. The trained model estimates the traffic component, and the dashboard combines that estimate with the selected environmental scenario to produce an REI curve. It then compares possible start times and shows nearby camera locations as additional context.
+
+This is a camera-based scenario tool, not a road-network router. It does not calculate a GPS route, road-by-road travel time, accident probability or guaranteed safest departure time.
+
+## How the Rider Exposure Index works
+
+The **Rider Exposure Index (REI)** is a weighted score from 0 to 100. It combines seven components, each scaled to a value between 0 and 1.
+
+| Component | Weight | How it is represented |
+|---|---:|---|
+| Crowding | 30% | A camera-relative measure based on vehicle-count and bounding-box-area percentiles. |
+| Heavy vehicles | 15% | The share of buses and trucks among detected vehicles, scaled against the observed distribution. |
+| Motorcycle mix | 15% | The share of motorcycles among detected vehicles, also scaled against the observed distribution. |
+| Low visibility | 15% | Night or low-light conditions, with an additional camera-relative blur indicator. |
+| Rain | 10% | Hourly precipitation, scaled so 5 mm/h reaches the maximum component value. |
+| Air pollution | 10% | PM2.5 concentration, scaled so 75 µg/m³ reaches the maximum component value. |
+| Road context | 5% | A score derived from the mapped OpenStreetMap road class. |
+
+The default weights are design choices, not universal measures of riding risk. They can be adjusted on the Exposure map page, where the dashboard recalculates the index using the selected weights.
+
+The first three components (crowding, heavy vehicles and motorcycle mix) form the **traffic score**. This is the target used by the forecasting model. The environmental components are applied separately when the dashboard constructs a scenario REI for Plan my ride.
+
+## Data and sources
+
+The current analysis uses a one-week snapshot of Bangkok Metropolitan Administration traffic CCTV images, covering **25–31 August 2026** and approximately **61,000 images from 100 cameras**.
+
+The pipeline enriches those images with contextual data:
+
+- **Bangkok CCTV images:** the source images used for vehicle detection and camera-level analysis.
+- **Open-Meteo Historical Weather API:** hourly weather observations, including precipitation and temperature.
+- **Open-Meteo Air Quality API:** hourly PM2.5, PM10 and US AQI values.
+- **Open-Meteo sunrise and sunset data:** used to distinguish night-time conditions from daytime low visibility.
+- **OpenStreetMap via Overpass:** nearby road classes and available road attributes such as lane counts and width.
+- **Thailand public-holiday data:** used to label weekday and off-day patterns.
+
+Weather and air-quality values are city-grid estimates joined by time; they are not measurements taken beside each CCTV camera. OpenStreetMap matches are approximate and depend on which road attributes have been mapped.
+
+## Processing pipeline
+
+The project is split into scripts so that image processing, enrichment, feature engineering and modelling can be run independently of the dashboard.
+
+| Stage | Script | Purpose |
+|---|---|---|
+| Input check | `scripts/00_preflight.py` | Checks that the expected camera folders and metadata are available. |
+| Image index | `scripts/01_build_file_index.py` | Builds an image inventory, associates images with camera IDs and extracts timestamps from filenames, with EXIF as a fallback. |
+| Metadata cleaning | `scripts/02_prepare_metadata.py` | Validates and cleans camera metadata, fills missing English labels where possible and removes the unused `ip_address` field from the cleaned output. |
+| Image quality | `scripts/02b_image_quality.py` | Measures brightness and blur, checks consecutive images for near-duplicates and flags cameras that may be frozen. |
+| Vehicle detection | `scripts/03_detect_vehicles.py` | Runs pretrained YOLOv8m inference for cars, motorcycles, buses and trucks. |
+| External context | `scripts/04_collect_external_data.py` | Collects historical weather, OpenStreetMap road context and public-holiday information. |
+| Air quality and daylight | `scripts/04b_collect_air_quality.py` | Collects air-quality and sunrise/sunset data. |
+| Feature engineering | `scripts/05_build_features.py` | Joins detections and context, builds 30-minute camera bins, and calculates traffic scores and REI components. |
+| Analysis | Script numbered `06` in `scripts/` | Produces camera profiles, statistical comparisons, insights and anomaly outputs consumed by the dashboard. |
+| Forecasting | `scripts/07_forecast_model.py` | Evaluates forecasting models and saves the model bundle used by Plan my ride. |
+
+The dashboard reads the generated files; it does not run the full image-detection and training pipeline every time it starts.
+
+## Getting started
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/OWNER/rushwindow.git
+cd rushwindow
 ```
 
-## 1. Put the supplied files in the right places
+Replace `OWNER` with the GitHub account or organization that hosts the repository.
 
-Inside the project root, create/use these exact paths:
+### 2. Create a Python environment
 
-- `raw/cctv_images/2/`, `raw/cctv_images/3/`, ... (your 100 numeric camera folders)
-- `raw/cctv_info.csv` (rename the supplied metadata CSV to this)
+Python **3.11** is the recommended starting point for this project. Using the same Python and machine-learning library versions for model training and deployment is important because the planner is saved and loaded with Joblib.
 
-The scripts also recognize a root-level `cctv_images` folder and a few common CSV filenames, but the layout above is recommended.
-
-**Do not commit the raw images, generated Parquet files, or the original metadata CSV to a public GitHub repository.** The metadata CSV contains CCTV IP-address fields that are not needed for this analysis. The cleaning script removes `ip_address` from the derived dataset.
-
-## 2. Install the environment (Windows PowerShell)
-
-Open PowerShell in the `rushwindow` folder:
+**Windows PowerShell**
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+pip install -r requirements.txt
 ```
 
-If PowerShell blocks environment activation, run this once in the same terminal:
+If PowerShell prevents environment activation, run:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 ```
 
-Python 3.10 or 3.11 is recommended. Ultralytics downloads the small `yolov8n.pt` model file automatically the first time detection runs. Internet is required for the first model download and the three API collection tasks.
+**macOS / Linux**
 
-## 3. Run the project in this exact order
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
 
-Run from the project root, with `.venv` activated.
+### 3. Add the source dataset
 
-### Step 0 — check the input files (no detection)
+The raw CCTV dataset is not included in this repository. Obtain the dataset separately, then arrange it as follows:
 
-```powershell
+```text
+rushwindow/
+├── raw/
+│   ├── cctv_info.csv
+│   └── cctv_images/
+│       ├── 2/
+│       ├── 3/
+│       ├── 4/
+│       └── ...
+├── data/                 # generated pipeline outputs
+├── models/               # trained model output
+├── reports/              # audit samples and reports
+├── scripts/
+├── app.py
+├── config.py
+├── rei.py
+└── requirements.txt
+```
+
+Each image folder should be named with its numeric camera ID. The metadata CSV must contain these columns:
+
+```text
+camera_id
+location
+location_detail
+location_en
+location_detail_en
+latitude
+longitude
+image_count
+```
+
+The metadata-cleaning step removes the `ip_address` column from its derived output. Do not commit the original metadata file or the raw CCTV images to a public repository.
+
+### 4. Run the processing pipeline
+
+Run the numbered scripts from the repository root, in order. The first YOLO run may download the pretrained `yolov8m.pt` weights, so an internet connection is needed. Vehicle detection can take a while, depending on the number of images and available hardware.
+
+Start with a small detection run to check that the pipeline works and that the annotated samples look reasonable:
+
+```bash
 python scripts/00_preflight.py
-```
-
-Expected: 100 numeric camera folders and about 60,000 images (the assignment describes approximately 604–631 images per camera). Confirm metadata rows and image folder IDs are consistent.
-
-### Step 1 — build the image index and parse timestamps
-
-```powershell
 python scripts/01_build_file_index.py
-```
-
-Creates:
-- `data/file_index.parquet`
-- `data/file_index_audit.csv`
-
-**Important:** the time-based analysis depends on timestamps parsed from filenames or EXIF. The script intentionally does not use file modification time because copying/downloading can alter it. Check the printed timestamp coverage. Aim for at least 80%. If coverage is low, stop and inspect the example filenames it prints before running detection; the dataset may use a different timestamp naming pattern or may need a separate overlay-reading step.
-
-### Step 2 — clean the camera metadata
-
-```powershell
 python scripts/02_prepare_metadata.py
-```
-
-Creates:
-- `data/camera_metadata_clean.parquet`
-- `data/camera_metadata_clean.csv`
-
-The script validates the actual supplied columns, fixes missing English labels with the available Thai label as a fallback, removes duplicate/invalid camera records, and drops `ip_address`.
-
-### Step 3 — collect the three required external sources
-
-```powershell
-python scripts/04_collect_external_data.py
-```
-
-Creates:
-- `data/weather_hourly.parquet` — Open-Meteo Historical Weather API (one Bangkok-area grid coordinate, hourly)
-- `data/osm_roads.parquet` — OpenStreetMap road ways from an Overpass bounding-box query
-- `data/camera_road_context.parquet` — nearest mapped road-centre attributes per camera (approximate match)
-- `data/thai_public_holidays.parquet` — Nager.Date Thailand public-holiday calendar
-- `data/external_sources_status.csv` — success/failure record for each source
-
-**Do not claim the three-source requirement is complete unless the status file shows `success` for all three.** If an API is temporarily unavailable, rerun this script. The OpenStreetMap lane and width tags are frequently missing; missing values stay unknown rather than being invented.
-
-### Step 4 — detect vehicles (automatic, not manual annotation)
-
-First run a small, balanced smoke test across cameras:
-
-```powershell
+python scripts/02b_image_quality.py
 python scripts/03_detect_vehicles.py --sample-every 3 --max-images 300
 ```
 
-The first run downloads `yolov8n.pt`. It detects the COCO classes `car`, `motorcycle`, `bus`, and `truck`; motorcycles are saved separately. It saves up to 20 annotated example images in `reports/annotated_sample/` for a visual quality check.
+After checking the sample output, run the full sampled detection pass:
 
-Open several annotated images and check that cars/motorcycles are being detected reasonably. Then process the full sampled dataset with the same sampling interval:
-
-```powershell
+```bash
 python scripts/03_detect_vehicles.py --sample-every 3
 ```
 
-The second run resumes from `data/detections.parquet` and skips already processed image paths. Use `--sample-every 1` to process every valid timestamped image (slower). The script prints a throughput-based estimate after the smoke test. Increase to `--sample-every 4` or `5` if your computer is too slow, but delete `data/detections.parquet` first so the final dataset does not mix sampling intervals, then state the final sampling choice in the presentation. Use `--device cpu` to force CPU, or `--device 0` if a CUDA GPU is configured.
+Then collect the external data and build the analysis outputs:
 
-Creates:
-- `data/detections.parquet`
-- `reports/annotated_sample/*.jpg`
-
-**You do not draw bounding boxes yourself and do not train a detector from scratch.** YOLO runs pretrained inference. Your manual task is to inspect a small sample and report detection limitations.
-
-### Step 5 — calculate temporal patterns and findings
-
-```powershell
-python scripts/05_analyze_patterns.py
+```bash
+python scripts/04_collect_external_data.py
+python scripts/04b_collect_air_quality.py
+python scripts/05_build_features.py
 ```
 
-Creates:
-- `data/camera_day_hour.parquet`
-- `data/camera_hour_summary.parquet`
-- `data/image_level_enriched.parquet`
-- `data/context_comparison.csv`
-- `data/findings.csv`
-- `data/data_quality_report.json`
+Next, run the analysis script numbered `06` in the `scripts/` directory, followed by the forecasting script:
 
-The core reliability method is camera-specific: each image is ranked against that camera's own detections and bounding-box area ratio. A camera-day-hour is considered high relative load when its mean load percentile is in the upper quartile. A camera-hour is labelled **Repeatably high relative load** only if at least 70% of observed dates meet that condition and at least three dates were observed. Dates without a sample are not counted as normal.
+```bash
+python scripts/07_forecast_model.py
+```
 
-This is a **relative image-load proxy**, not a measured traffic jam, speed, or travel-time estimate. Because camera angles differ, raw counts across cameras should not be interpreted as direct capacity comparisons.
+The `--sample-every 3` option processes every third timestamp-sorted image per camera. Use `--sample-every 1` to process every eligible image, or increase the interval to reduce processing time. Keep the sampling interval consistent for a final run; do not combine outputs created with different sampling intervals.
 
-### Step 6 — launch the dashboard
+The detector accepts `--device cpu` to force CPU inference or `--device 0` to use a CUDA device when available. Its default is automatic device selection.
 
-```powershell
+### 5. Launch the dashboard
+
+Once the pipeline has generated the dashboard data and model files, run:
+
+```bash
 streamlit run app.py
 ```
 
-Streamlit opens a local browser page. The dashboard includes overview metrics, hourly charts, a camera-hour findings table, a map, external-source collection status, and interpretation limits.
+The app expects the main aggregated dataset at `data/camera_bin.parquet`. The forecasting stage also creates `models/planner.joblib`, which is needed for the full Plan my ride experience. If the aggregated dataset is missing, the app will stop and ask for the analysis outputs to be generated. If the planner model is missing, the rest of the dashboard can still load, but Plan my ride will not be available.
 
-## 4. What to inspect before writing conclusions
+## Main generated outputs
 
-1. `data/file_index_audit.csv`: timestamp parsing, number of images, cameras, and missing times.
-2. `reports/annotated_sample/`: visually inspect detection quality in day/night and different camera angles if available.
-3. `data/external_sources_status.csv`: confirm the three web sources succeeded.
-4. `data/camera_hour_summary.parquet` / `data/findings.csv`: only discuss windows with sufficient observed dates.
-5. `data/data_quality_report.json`: quote the actual number of images, cameras, timestamps, and detections processed.
+The dashboard uses a set of generated files rather than recalculating everything at launch. Important outputs include:
 
-If there are no repeatably high-load windows, report that result honestly. Do not force a traffic conclusion from sparse observations.
+| Output | Used for |
+|---|---|
+| `data/file_index.parquet` | Image inventory and timestamps. |
+| `data/detections.parquet` | Vehicle detections from YOLOv8m. |
+| `data/image_quality.parquet` | Brightness, blur, duplicate and frozen-camera checks. |
+| `data/camera_bin.parquet` | Main 30-minute camera-level dataset used by the dashboard. |
+| `data/hourly_profile.csv` | Hourly REI summaries. |
+| `data/camera_summary.csv` and `data/camera_clusters.csv` | Camera-level features and cluster assignments. |
+| `data/anomalies.csv` | Unusually high or low camera-time windows. |
+| `data/model_metrics.csv` and `data/forecast_eval.parquet` | Forecast evaluation results. |
+| `models/planner.joblib` | Trained model bundle loaded by Plan my ride. |
+| `reports/annotated_sample/` | Example frames for visually checking detections. |
 
-## 5. What this project does not claim
+Other CSV, Parquet and JSON files in `data/` provide audit information, model diagnostics, REI scaling values, source status and analysis results.
 
-- It is not live/current traffic and does not generate routes.
-- It does not calculate motorcycle accident probability or identify accident-prone roads.
-- It does not estimate actual rider deliveries per hour or earnings.
-- It does not prove that a road is narrow or overloaded. OSM lanes/width are only mapped context; missing/approximate matches remain unknown.
-- It does not infer vehicle speed from a single still image.
+## Model and analytical methods
 
-## 6. Submission checklist from the course brief
+- **Vehicle detection:** pretrained YOLOv8m inference on the COCO vehicle classes used by the project: car, motorcycle, bus and truck. The detector is not trained from scratch as part of this pipeline.
+- **Image-quality checks:** brightness, contrast, Laplacian-based blur, perceptual similarity between consecutive frames and camera-level repeated-image share.
+- **Camera-relative crowding:** vehicle counts and bounding-box area are compared within each camera's own observed data. This reduces the effect of different camera angles and fields of view.
+- **Camera profiles:** KMeans clustering over camera-behaviour features, with PCA used to visualise the profiles.
+- **Forecast evaluation:** day-based holdout evaluation. Each held-out day is predicted using a model trained on the other observed days, then compared with a typical-profile baseline using error metrics such as MAE.
+- **Anomaly detection:** a robust z-score based on the median and median absolute deviation for the same camera and time of day on other days. Windows with an absolute robust z-score above 3.5 are flagged for review.
 
-- [ ] Source code included in the submission package.
-- [ ] PDF presentation slides included.
-- [ ] 15-minute presentation video uploaded to YouTube as Unlisted or Public.
-- [ ] Video explains the dataset and external sources, all four components with a workflow diagram, actual analysis results, and a dashboard demo.
-- [ ] Google Drive folder is shared with **Anyone with the link — Viewer** access.
-- [ ] YouTube and Drive links tested in a private/incognito browser window.
-- [ ] Project shared in Discord `#project-showroom` with a short description.
-- [ ] Submitted through MyCourseVille by the stated deadline.
+## Important limitations
 
-## External data sources and documentation
+RushWindow is designed to support exploration and comparison, not to make safety guarantees. Keep these limitations in mind when interpreting the dashboard:
 
-1. **Open-Meteo Historical Weather API** — hourly historical weather for the Bangkok date range; [API documentation](https://open-meteo.com/en/docs/historical-weather-api).
-2. **OpenStreetMap Overpass API** — mapped road ways and available `highway`, `lanes`, `width`, `maxspeed`, and `surface` tags; [Overpass API Language Guide](https://wiki.openstreetmap.org/wiki/Overpass_API/Language_Guide) and [Overpass API usage information](https://wiki.openstreetmap.org/wiki/Overpass_API).
-3. **Nager.Date Public Holidays API** — Thailand public holidays for the years in the image data; [API examples/documentation](https://github.com/nager/Nager.Date/blob/main/doc/examples/rest-api.md).
+1. **Short observation period.** The dataset covers seven days and only one weekend. The patterns describe this particular week; they should not be treated as seasonal or year-round behaviour.
+2. **Still images, not video trajectories.** A CCTV image can show visible vehicles, but it cannot establish their speed, direction of travel, journey time or how long a rider waited at a location.
+3. **Camera-to-camera comparisons need care.** Crowding is normalised against each camera's own observations because camera angles and fields of view differ. Raw vehicle counts are not direct measures of road capacity.
+4. **Detection quality varies.** Darkness, blur, rain, occlusion and camera resolution can reduce YOLO recall. Counts in difficult frames may be underestimates; quality flags and audit samples are included to make this visible.
+5. **External context is approximate.** Weather and air quality are city-grid estimates, while OpenStreetMap road matches are approximate and some roads have incomplete lane or width tags.
+6. **The REI is not a crash-risk score.** It is a project-defined index of observed traffic and environmental exposure. The dataset does not contain accident records or measured rider risk.
+7. **Predictions are not guarantees.** The model is trained and evaluated on a very small time window. Plan my ride should be used to compare scenarios within the available data, not as a promise of future conditions.
 
-The sources provide contextual variables only. Weather is a Bangkok-area grid estimate, the OSM nearest-road match is approximate, and holiday data marks national calendar dates rather than measured traffic events. For OpenStreetMap, include the attribution “© OpenStreetMap contributors” in your slides/dashboard documentation.
+## Reproducibility notes
+
+- Keep the raw dataset, generated data, reports and trained model separate from the source code where possible.
+- Inspect `reports/annotated_sample/` before trusting the detector output.
+- Review the image-quality audit and pipeline status files before interpreting results.
+- Check `external_sources_status.csv` to see which external data sources were successfully collected.
+- Use the same Python, scikit-learn and Joblib environment when creating and loading `models/planner.joblib`. Joblib model files are Python-object serialisations and may not load correctly under an incompatible runtime or dependency version. If the deployment environment changes, retrain and save the planner model in that environment.
+- For OpenStreetMap data, provide attribution: **© OpenStreetMap contributors**.
+
+## Tech stack
+
+- **Python** for data processing and modelling
+- **Ultralytics YOLOv8m** for vehicle detection
+- **Pandas, NumPy, SciPy and PyArrow** for data preparation and analysis
+- **scikit-learn and Joblib** for clustering, forecasting and model persistence
+- **Streamlit** for the interactive dashboard
+- **Plotly and Folium** for charts and maps
+- **Open-Meteo, OpenStreetMap Overpass and Thailand public-holiday data** for external context
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
