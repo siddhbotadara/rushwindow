@@ -4,7 +4,6 @@ raw/cctv_info.csv
 raw/cctv_info_1.csv
 raw/cctv_info(2).csv
 !data/.gitkeep
-reports/annotated_sample/*
 reports/before_tuning/*
 !reports/annotated_sample/.gitkeep
 
