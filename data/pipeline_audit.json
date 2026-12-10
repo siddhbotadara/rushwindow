@@ -1,0 +1,22 @@
+{
+  "indexed_images": 61319,
+  "detection_records_raw": 61319,
+  "detection_errors_dropped": 0,
+  "quality_match_pct": 100.0,
+  "cameras_flagged_frozen": 0,
+  "cameras_excluded": 0,
+  "holiday_days_in_window": 0,
+  "detection_records_used": 61319,
+  "cameras_used": 100,
+  "camera_bins": 20936,
+  "date_start": "2026-08-25 06:00:00",
+  "date_end": "2026-08-31 21:01:19",
+  "vehicle_detections": 467837,
+  "motorcycle_detections": 39045,
+  "low_confidence_frames_pct": 1.54,
+  "dark_or_night_frames_pct": 18.1,
+  "rainy_frames_pct": 49.06,
+  "weather_join_pct": 100.0,
+  "air_join_pct": 100.0,
+  "road_context_pct": 100.0
+}

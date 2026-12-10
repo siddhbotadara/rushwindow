@@ -1,0 +1,13 @@
+topic,headline,detail
+Rush hour,Weekday crowding peaks around 17:00,"Citywide, cameras sit at their 65th percentile of load on average at 17:00, versus 25th at 21:00 (the quietest observed weekday hour)."
+Weekend,Weekend and weekday shapes differ,Peak weekend hour is 12:00 versus 17:00 on weekdays.
+Clusters,4 camera profiles found (silhouette 0.18),"Profile 1: low later peak hour, high morning-heavy (31 cams); Profile 2: high later peak hour, low morning-heavy (31 cams); Profile 3: high weekend change, high heavy-vehicle share (21 cams); Profile 4: high motorcycle share, low strong daily swing (17 cams)"
+Weekend,Median camera sees -21% vehicles per frame on weekend days,6 of 100 cameras are busier on the weekend. Largest increase: Sao Chingcha Intersection (395) (+12%).
+Rain,Rain shifts the traffic score by -2.8 points (statistically detectable),"Paired comparison of 1365 camera-hour cells with both rainy and dry bins; 95% bootstrap CI [-3.3, -2.3], Wilcoxon p=0.000. Descriptive only: rain is confounded with the specific days it fell on."
+Air quality,PM2.5 vs traffic: rho=-0.00 after removing time-of-day (n=112),"PM2.5 ranged 2-24 ug/m3 during the window. A weak link is expected from one week of data; PM2.5 is used in the REI as rider inhalation exposure, not as a traffic predictor."
+Anomalies,822 unusual camera-bins flagged (|robust z| > 3.5),"Strongest: The flyover in front of Wat Suwan (1078) on 2026-08-27 at 11:00 (quieter than usual, z=-105.3)."
+Ride timing,"Weekday: lowest citywide exposure at 21:00, highest at 13:00",Mean REI 29 vs 38. Evening and night hours score higher mainly through the low-visibility component.
+Ride timing,"Weekend / holiday: lowest citywide exposure at 06:00, highest at 14:00",Mean REI 25 vs 33. Evening and night hours score higher mainly through the low-visibility component.
+Hotspots,Highest average Rider Exposure Index,"Near Thanachart Bank Public Company Limited,Branch Bang Khunphrom on Sam Sen Road (70) (41); Pra Tu Num Intersection (500) (41); In front of bangkokbank Worachak Branch on Worachak Road (68) (41); Ratchada-Sutthisan Intersection (118) (40); Silom-Naradhiwas Intersection (603) (40)"
+Motorcycles,Overall motorcycle share is 8.3% of detected vehicles,"Highest at Silom-Naradhiwas Intersection (603) (40.6%). Detectors under-count small motorcycles in blurry or distant views, so treat this as a lower bound."
+Data quality,2% of frames flagged low-confidence (dark or blurry),Worst hour is 07:00 (11%). Counts there are likely under-estimates; the dashboard shows this share next to every pattern.

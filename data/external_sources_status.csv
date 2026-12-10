@@ -1,0 +1,6 @@
+source,endpoint,status,records,notes
+Open-Meteo Historical Weather API,https://archive-api.open-meteo.com/v1/archive,success,168,"Bangkok city-centre/median camera coordinate 13.76341,100.52996; 2026-08-25 to 2026-08-31; hourly grid context, not street-level weather."
+OpenStreetMap Overpass API,https://overpass.kumi.systems/api/interpreter,success,3095,Fetched 3095 unique road ways near camera points; nearest polyline-segment match within 150 m. Lane/width tags may be absent; matching is approximate.
+Thailand Open Data public holidays JSON (DGA/Cabinet-sourced),https://raw.githubusercontent.com/ppraserts/thailand-open-data/main/data/thai-public-holidays/2026.json,success,22,Thailand public-holiday JSON for years 2026; community-maintained mirror whose README attributes data to DGA / Cabinet resolutions and the Royal Gazette. Verify against official announcements for formal use.
+Open-Meteo Air Quality API,https://air-quality-api.open-meteo.com/v1/air-quality,success,168,"Hourly PM2.5/PM10/US AQI, 2026-08-25 to 2026-08-31, city-grid context."
+Open-Meteo daily sunrise/sunset,https://archive-api.open-meteo.com/v1/archive,success,7,Used to separate true night from daytime low light.

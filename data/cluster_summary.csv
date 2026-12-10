@@ -1,0 +1,5 @@
+cluster_name,cameras,mean_rei,heavy_pct,moto_pct,weekend_change_pct,peak_hour
+"Profile 1: low later peak hour, high morning-heavy",31,31.20495354613315,18.349352554627536,6.623972448136248,-22.49541497154561,11.0
+"Profile 2: high later peak hour, low morning-heavy",31,31.09589256874857,17.080418433484986,5.580048654368163,-29.634854064275327,17.0
+"Profile 3: high weekend change, high heavy-vehicle share",21,33.614660622988076,24.748117717804917,4.4687755602771215,-8.217202103281045,14.0
+"Profile 4: high motorcycle share, low strong daily swing",17,37.29947325676974,17.61584205131015,23.767845873526696,-19.596154100611724,14.0

@@ -1,0 +1,15 @@
+pandas
+pyarrow
+numpy
+scipy
+scikit-learn
+joblib
+plotly
+streamlit
+folium
+streamlit-folium
+requests
+tqdm
+pillow
+psutil
+ultralytics

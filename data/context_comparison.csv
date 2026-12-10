@@ -1,0 +1,4 @@
+context,images,mean_vehicles,mean_motorcycles,motorcycle_share_pct,total_vehicles,comparison_type
+No/low rain or missing,10447,7.420790657605054,0.6526275485785393,8.794582392776523,77525,weather_group
+Rain observed (>=0.2 mm/h),10024,7.833599361532323,0.6085395051875498,7.768325607457592,78524,weather_group
+Non-holiday / unknown,20471,7.622929998534512,0.6310390308240926,8.278169036648745,156049,calendar_group
